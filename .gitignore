@@ -1,0 +1,22 @@
+# Windows thumbnail cache files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Folder config file
+.direnv/
+.env
+
+# Temporary and Log files
+*.log
+screenshot_temp.png
+screenshot_temp*
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

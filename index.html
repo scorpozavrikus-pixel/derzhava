@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Держава — 3D Printer Farm Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. AUTH SCREEN (OVERLAY) -->
+  <div id="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1 id="reg-card-title">Держава</h1>
+        <p>Панель управления 3D-принтерами</p>
+      </div>
+      
+      <!-- Login Section -->
+      <div id="login-section">
+        <form id="login-form">
+          <div class="auth-form-group">
+            <label for="login-email">Эл. почта</label>
+            <div class="auth-input-wrapper">
+              <input type="email" id="login-email" required placeholder="name@farm.com">
+            </div>
+          </div>
+          <div class="auth-form-group">
+            <label for="login-pass">Пароль</label>
+            <div class="auth-input-wrapper">
+              <input type="password" id="login-pass" required placeholder="••••••••">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Войти</button>
+        </form>
+      </div>
+
+      <!-- Register Section -->
+      <div id="register-section" style="display: none;">
+        <form id="reg-form">
+          <div class="auth-form-group">
+            <label for="reg-email">Эл. почта</label>
+            <div class="auth-input-wrapper">
+              <input type="email" id="reg-email" required placeholder="name@farm.com">
+            </div>
+          </div>
+          <div class="auth-form-group">
+            <label for="reg-pass">Пароль</label>
+            <div class="auth-input-wrapper">
+              <input type="password" id="reg-pass" required placeholder="••••••••">
+            </div>
+          </div>
+          <div class="auth-form-group">
+            <label for="reg-confirm">Подтвердите пароль</label>
+            <div class="auth-input-wrapper">
+              <input type="password" id="reg-confirm" required placeholder="••••••••">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Зарегистрироваться</button>
+        </form>
+      </div>
+
+      <div class="auth-divider">
+        <span>или</span>
+      </div>
+
+      <!-- Google OAuth Mock Button -->
+      <button class="btn-google" id="btn-google-auth">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+        </svg>
+        Войти через Google
+      </button>
+
+      <div class="auth-switch">
+        <span id="login-switch-text">Нет аккаунта? <a href="#" id="switch-to-reg">Создать аккаунт</a></span>
+        <span id="reg-switch-text" style="display: none;">Уже есть аккаунт? <a href="#" id="switch-to-login">Войти</a></span>
+      </div>
+
+      <div id="auth-error" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN APPLICATION CONTAINER -->
+  <div id="app-container">
+    
+    <!-- Top Header Bar -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 8l-7 4-7-4 7-4zm0 6l-7 4-7-4 7-4zm0 6l-7 4-7-4 7-4z"/></svg>
+        </div>
+        <h2>Держава</h2>
+        <span>v1.2-Beta</span>
+      </div>
+
+      <div class="user-profile">
+        <div class="user-info">
+          <div class="user-name" id="nav-user-name">...</div>
+          <div class="user-role" id="nav-user-role">Роль: ...</div>
+        </div>
+        <button class="btn-action admin-only role-restricted" id="btn-open-settings">
+          ⚙️ Панель управления
+        </button>
+        <button class="btn-logout" id="btn-logout">Выйти</button>
+      </div>
+    </header>
+
+    <!-- Metrics Strip -->
+    <section class="metrics-bar">
+      <div class="metric-card">
+        <div class="metric-info">
+          <span class="metric-title">Эффективность (OEE)</span>
+          <span class="metric-value" id="metric-oee">--%</span>
+          <span class="metric-subtitle">За последние 24ч печати</span>
+        </div>
+        <div class="metric-icon">📈</div>
+      </div>
+      
+      <div class="metric-card">
+        <div class="metric-info">
+          <span class="metric-title">Расход филамента</span>
+          <span class="metric-value" id="metric-material">-- г</span>
+          <span class="metric-subtitle">Суммарный расход за сегодня</span>
+        </div>
+        <div class="metric-icon">🌀</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info" id="metric-active-count">
+          <span>-</span>
+          <span class="metric-subtitle">Печатают</span>
+        </div>
+        <div class="metric-icon" style="color: var(--status-print);">🟢</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info" id="metric-idle-count">
+          <span>-</span>
+          <span class="metric-subtitle">Простаивают</span>
+        </div>
+        <div class="metric-icon" style="color: var(--status-idle);">🟡</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info" id="metric-alert-count">
+          <span>-</span>
+          <span class="metric-subtitle">Ошибки/ТО</span>
+        </div>
+        <div class="metric-icon" style="color: var(--status-error);">🔴</div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Grid Layout -->
+    <div class="main-content">
+      
+      <!-- Left Panel: Cards + Filters -->
+      <main class="dashboard-panel">
+        
+        <!-- Search and Filters Bar -->
+        <div class="filter-bar">
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-printers" placeholder="Поиск принтера по имени или модели...">
+          </div>
+          
+          <div class="filter-group">
+            <button class="filter-btn active" data-status="all">Все</button>
+            <button class="filter-btn" data-status="printing">Печать</button>
+            <button class="filter-btn" data-status="ready">Ждут очистки</button>
+            <button class="filter-btn" data-status="idle">Простой</button>
+            <button class="filter-btn" data-status="paused">Пауза</button>
+            <button class="filter-btn" data-status="error">Сбой</button>
+            <button class="filter-btn" data-status="repair">ТО</button>
+          </div>
+
+          <div class="action-group" style="display: flex; gap: 8px; align-items: center;">
+            <div class="filter-group" id="view-mode-group">
+              <button class="filter-btn active" id="btn-view-grid" title="Отображение сеткой">⊞ Сетка</button>
+              <button class="filter-btn" id="btn-view-list" title="Отображение списком">☰ Список</button>
+            </div>
+            <button class="btn-action admin-only role-restricted" id="btn-add-printer" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: rgba(16, 185, 129, 0.25);">
+              ➕ Добавить принтер
+            </button>
+          </div>
+        </div>
+
+        <!-- Printers Card Grid -->
+        <div class="printers-grid" id="printers-grid">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </main>
+
+      <!-- Right Panel: Side Queue and Event Logs -->
+      <aside class="sidebar-panel">
+        
+        <!-- Queue Widget -->
+        <div class="sidebar-widget">
+          <div class="widget-header">
+            <h3>📋 Очередь задач</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Далее</span>
+          </div>
+          <div class="queue-list" id="sidebar-queue-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Event Logs Console (Admin & Operator only) -->
+        <div class="sidebar-widget log-console" id="widget-logs">
+          <div class="widget-header">
+            <h3>📟 События принтеров</h3>
+            <span style="font-size: 0.7rem; color: var(--status-print); animation: blink 1.5s infinite;">LIVE CONSOLE</span>
+          </div>
+          <div class="log-content" id="log-console-content">
+            <!-- Logs populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Quick Status Legend Bar -->
+        <div class="sidebar-widget" style="gap: 10px;">
+          <div class="widget-header" style="border-bottom: none; padding-bottom: 0;">
+            <h3>🎨 Легенда статусов</h3>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.75rem;">
+            <div class="tally-item tally-print">🟢 Печать (<span id="tally-print-val">0</span>)</div>
+            <div class="tally-item tally-ready">🔵 Готово (<span id="tally-ready-val">0</span>)</div>
+            <div class="tally-item tally-idle">🟡 Сон/Прогрев (<span id="tally-idle-val">0</span>)</div>
+            <div class="tally-item tally-paused">🟠 Пауза (<span id="tally-paused-val">0</span>)</div>
+            <div class="tally-item tally-error">🔴 Ошибка (<span id="tally-error-val">0</span>)</div>
+            <div class="tally-item tally-repair">⚙️ ТО/Ремонт (<span id="tally-repair-val">0</span>)</div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- --- 3. MODALS --- -->
+
+  <!-- Modal A: Detailed Printer Passport -->
+  <div class="modal-overlay" id="modal-detail">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="detail-modal-title-container" style="display:flex; align-items:center; gap:10px;">
+          <h3 id="detail-modal-title">Паспорт принтера</h3>
+          <button id="btn-rename-printer" class="btn-reset-odo operator-only role-restricted" style="padding: 2px 6px; font-size: 0.75rem;" title="Переименовать принтер">✏️</button>
+        </div>
+        <div id="rename-input-container" style="display:none; align-items:center; gap:8px;">
+          <input type="text" id="rename-printer-input" style="background:rgba(0,0,0,0.3); border:1px solid var(--card-border); border-radius:6px; padding:4px 8px; color:white; font-size:1.1rem; outline:none; font-weight: 600;">
+          <button id="btn-save-rename" class="btn-reset-odo" style="background:var(--status-print); color:white; border:none; padding:4px 8px;" title="Сохранить">💾</button>
+          <button id="btn-cancel-rename" class="btn-reset-odo" style="background:rgba(255,255,255,0.05); color:white; border:none; padding:4px 8px;" title="Отмена">❌</button>
+        </div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Tab selector headers -->
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-tab="monitor">Мониторинг</button>
+          <button class="tab-btn" data-tab="health">Здоровье & Ресурс</button>
+          <button class="tab-btn" data-tab="service">Сервисная книжка</button>
+        </div>
+
+        <!-- TAB Panel 1: Monitor & Live status -->
+        <div class="tab-panel active" id="panel-monitor">
+          <div class="detail-grid-two-col">
+            <div class="detail-monitoring-main">
+              <div class="detail-large-camera">
+                <img id="monitor-camera-frame" src="" alt="Model preview">
+                <div class="camera-badge">
+                  <span class="camera-badge-dot"></span>
+                  <span>3D MODEL PREVIEW</span>
+                </div>
+              </div>
+              <div class="detail-large-progress">
+                <div class="progress-circle-wrapper">
+                  <!-- Custom SVG progress indicator can be here, simple text for now -->
+                  <div class="progress-circle-text" id="monitor-progress-percentage">0%</div>
+                </div>
+                <h4 id="monitor-status-text">Статус: Загрузка...</h4>
+                <p id="monitor-job-name" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 5px;">Файл: ...</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <div class="detail-ams-detailed">
+                <h4 style="font-size: 0.9rem; font-weight:600;">Состояние AMS (Автоподача)</h4>
+                <div class="ams-slots-list" id="monitor-ams-slots">
+                  <!-- Slots cards -->
+                </div>
+              </div>
+              
+              <div class="card-hardware-info" style="display: flex; flex-direction: column; gap: 10px; padding: 15px;">
+                <h4 style="font-size: 0.9rem; font-weight:600; margin-bottom: 5px;">Датчики температур</h4>
+                <div class="temp-item" style="justify-content: space-between; font-size: 0.85rem;">
+                  <span>🌡️ Температура сопла:</span>
+                  <strong id="monitor-temp-nozzle" class="temp-value">-- / --</strong>
+                </div>
+                <div class="temp-item" style="justify-content: space-between; font-size: 0.85rem;">
+                  <span>🎛️ Температура стола:</span>
+                  <strong id="monitor-temp-bed" class="temp-value">-- / --</strong>
+                </div>
+              </div>
+
+              <!-- Quick action actions inside modal -->
+              <div id="monitor-action-controls" style="display: flex; flex-direction: column;">
+                <!-- Buttons injected by app.js based on status/roles -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB Panel 2: Odometers and resource warnings -->
+        <div class="tab-panel" id="panel-health">
+          <div class="health-tab-container">
+            <div class="health-stats-row">
+              <div class="health-stat-box">
+                <div class="health-stat-label">Общий пробег</div>
+                <div class="health-stat-value" id="health-total-time">-- ч</div>
+              </div>
+              <div class="health-stat-box">
+                <div class="health-stat-label">Недельный аптайм</div>
+                <div class="health-stat-value" id="health-weekly-uptime">--%</div>
+              </div>
+              <div class="health-stat-box">
+                <div class="health-stat-label">Текущий режим</div>
+                <div class="health-stat-value" id="health-status-text" style="color: var(--status-print);">Печать</div>
+              </div>
+            </div>
+
+            <div class="odometer-card" style="padding: 15px 20px; display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 15px;">
+              <div>
+                <span class="odometer-title">Модель 3D-принтера</span>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 3px;">Изменение модели влияет на температурные лимиты калибровки</p>
+              </div>
+              <select id="edit-printer-model-select" class="select-role-admin operator-only role-restricted-input" style="font-size: 0.9rem; padding: 6px 12px; width: 180px;">
+                <option value="X1 Carbon">Bambu Lab X1 Carbon</option>
+                <option value="P1S">Bambu Lab P1S</option>
+                <option value="A1">Bambu Lab A1</option>
+                <option value="A1 mini">Bambu Lab A1 mini</option>
+              </select>
+            </div>
+
+            <div class="odometers-list">
+              <h4 style="font-size: 0.95rem; font-weight: 600;">Регламентное обслуживание (ТО)</h4>
+              
+              <!-- Axis Lubrication (150h) -->
+              <div class="odometer-card">
+                <div class="odometer-header">
+                  <span class="odometer-title">Смазка осей X/Y/Z</span>
+                  <span id="odo-lube-val" style="font-weight: 600;">0 / 150 ч</span>
+                </div>
+                <div class="odometer-bar-wrapper">
+                  <div class="odometer-bar-fill" id="odo-lube-bar"></div>
+                </div>
+                <div class="odometer-footer">
+                  <span>Регламент: каждые 150 часов печати</span>
+                  <button class="btn-reset-odo operator-only role-restricted" id="btn-reset-lube">Обслужено (смазать)</button>
+                </div>
+              </div>
+
+              <!-- Belts Tensioning (500h) -->
+              <div class="odometer-card">
+                <div class="odometer-header">
+                  <span class="odometer-title">Подтяжка и калибровка ремней</span>
+                  <span id="odo-belts-val" style="font-weight: 600;">0 / 500 ч</span>
+                </div>
+                <div class="odometer-bar-wrapper">
+                  <div class="odometer-bar-fill" id="odo-belts-bar"></div>
+                </div>
+                <div class="odometer-footer">
+                  <span>Регламент: каждые 500 часов печати</span>
+                  <button class="btn-reset-odo operator-only role-restricted" id="btn-reset-belts">Обслужено (подтянуть)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB Panel 3: Service Booklet Logs -->
+        <div class="tab-panel" id="panel-service">
+          <div class="service-tab-container">
+            <h4 style="font-size: 0.95rem; font-weight: 600;">История обслуживания и ремонтов</h4>
+            
+            <div class="service-history-table-wrapper">
+              <table class="service-table" id="service-history-table">
+                <thead>
+                  <tr>
+                    <th>Дата/Время</th>
+                    <th>Тип</th>
+                    <th>Описание работ</th>
+                    <th>Стоимость запчастей</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Injected dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Log service entry form (Only Admin / Operator) -->
+            <form class="service-form operator-only role-restricted" id="service-record-form">
+              <h4>Внести запись о проведенной работе</h4>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="srv-type">Тип события</label>
+                  <select id="srv-type">
+                    <option value="maintenance">Плановое ТО (чистка, смазка)</option>
+                    <option value="consumables">Замена расходников (сопло, PTFE, коврик)</option>
+                    <option value="repair">Внеплановый ремонт (засор, фидер, вентилятор)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="srv-cost">Стоимость запчастей (₽)</label>
+                  <input type="number" id="srv-cost" placeholder="0" min="0">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="srv-desc">Описание проведенных работ</label>
+                <textarea id="srv-desc" placeholder="Заменено сопло, смазаны направляющие, подтянуты ремни..." required></textarea>
+              </div>
+              <button type="submit" class="btn-form-submit">Записать в книжку</button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal B: Send G-Code to Printer -->
+  <div class="modal-overlay" id="modal-send-print">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3 id="send-print-modal-title">Запуск печати</h3>
+        </div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <h4 style="font-size: 0.9rem; margin-bottom: 12px;">Выберите модель из библиотеки G-кодов:</h4>
+        
+        <div class="gcode-library" id="gcode-library-grid">
+          <!-- Library injected dynamically -->
+        </div>
+
+        <div class="print-options-grid">
+          <div class="form-group">
+            <label for="print-ams-slot-select">Слот подачи AMS</label>
+            <select id="print-ams-slot-select">
+              <!-- Options loaded dynamically -->
+            </select>
+          </div>
+          <div class="form-group" style="justify-content: flex-end;">
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 5px;">Перед стартом принтер выполнит автоматическую калибровку стола и очистку сопла.</p>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button class="btn-primary" id="btn-confirm-print-trigger">Запустить печать</button>
+          <button class="btn-primary" style="background: rgba(255,255,255,0.05); color: white; border:1px solid var(--card-border);" onclick="closeModal(modalSendPrint)">Отмена</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal C: Add New Printer -->
+  <div class="modal-overlay" id="modal-add-printer">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3>Добавить принтер</h3>
+        </div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form class="add-printer-form" id="add-printer-form">
+          <div class="form-group">
+            <label for="new-prn-name">Имя принтера</label>
+            <input type="text" id="new-prn-name" placeholder="например, Bambu A1 - 05" required>
+          </div>
+          <div class="form-group">
+            <label for="new-prn-model">Модель устройства</label>
+            <select id="new-prn-model">
+              <option value="X1 Carbon">Bambu Lab X1 Carbon</option>
+              <option value="P1S">Bambu Lab P1S</option>
+              <option value="A1">Bambu Lab A1</option>
+              <option value="A1 mini">Bambu Lab A1 mini</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 10px;">Включить в ферму</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal D: Admin Settings Panel -->
+  <div class="modal-overlay" id="modal-settings">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3>Панель управления фермой</h3>
+        </div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Tab selector headers -->
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-tab="users">Права & Пользователи</button>
+          <button class="tab-btn" data-tab="audit">Аудит безопасности</button>
+          <button class="tab-btn" data-tab="sim">Настройки симулятора</button>
+          <button class="tab-btn" data-tab="tg">Оповещения Telegram</button>
+        </div>
+
+        <!-- Panel 1: User management -->
+        <div class="tab-panel active" id="panel-settings-users">
+          <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 12px;">Управление ролями учетных записей</h4>
+          <div class="user-table-wrapper">
+            <table class="user-table" id="users-list-table">
+              <thead>
+                <tr>
+                  <th>Пользователь (Email)</th>
+                  <th>Назначенная роль</th>
+                  <th>Детали</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Users list injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">⚠️ Изменения ролей вступают в силу немедленно. Новые пользователи получают роль Viewer по умолчанию.</p>
+        </div>
+
+        <!-- Panel 2: User Action Audit logs -->
+        <div class="tab-panel" id="panel-settings-audit">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h4 style="font-size: 0.95rem; font-weight: 600;">Журнал системных действий пользователей</h4>
+            <button class="btn-reset-odo" id="btn-clear-audit-logs" style="background:rgba(239, 68, 68, 0.15); border-color:rgba(239, 68, 68, 0.3); color:#fca5a5;">Очистить лог</button>
+          </div>
+          <div class="service-history-table-wrapper" style="max-height: 250px;">
+            <table class="service-table" id="audit-logs-table">
+              <thead>
+                <tr>
+                  <th>Метка времени</th>
+                  <th>Пользователь</th>
+                  <th>Роль</th>
+                  <th>Действие</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Logs injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 3: Simulator debug options -->
+        <div class="tab-panel" id="panel-settings-sim">
+          <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 12px;">Параметры симуляции времени</h4>
+          
+          <div class="odometer-card" style="margin-bottom: 20px;">
+            <div class="odometer-header">
+              <span class="odometer-title">Скорость симуляции</span>
+              <span id="sim-timescale-val" style="font-weight:600;">1x</span>
+            </div>
+            <input type="range" id="sim-timescale-slider" min="1" max="120" value="1" style="width: 100%; cursor: pointer;">
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">Увеличение скорости ускоряет печать моделей, расход филамента и износ осей для демонстрационных тестов.</p>
+          </div>
+
+          <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 12px;">Искусственный вызов сбоев (Для тестов)</h4>
+          <div class="print-options-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div class="form-group">
+              <label for="sim-inject-printer-select">Выбор принтера</label>
+              <select id="sim-inject-printer-select">
+                <!-- Loaded dynamically -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sim-inject-error-type">Тип сбоя</label>
+              <select id="sim-inject-error-type">
+                <option value="clog">Засор сопла (Nozzle clog)</option>
+                <option value="sensor">Неисправность термодатчика</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-sim-inject-error" style="background: var(--status-error); margin-top: 15px;">Спровоцировать ошибку</button>
+        </div>
+
+        <!-- Panel 4: Telegram alerts settings -->
+        <div class="tab-panel" id="panel-settings-tg">
+          <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 12px;">Настройки Telegram Bot API для уведомлений</h4>
+          <div class="add-printer-form">
+            <div class="form-group">
+              <label for="tg-bot-token">Telegram Bot Token</label>
+              <input type="text" id="tg-bot-token" placeholder="например: 123456789:ABCdefGhIJKlmNoPQRsT">
+            </div>
+            <div class="form-group">
+              <label for="tg-chat-id">Chat ID (личный или группы)</label>
+              <input type="text" id="tg-chat-id" placeholder="например: -100123456789 или 987654321">
+            </div>
+            <p style="font-size: 0.75rem; color: var(--text-muted);">Принтеры будут автоматически слать отчет о критических сбоях (засор, пустая катушка) в данный чат в реальном времени.</p>
+            <button type="button" class="btn-primary" id="btn-save-tg-config">Сохранить параметры Telegram</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading scripts -->
+  <script src="simulator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
